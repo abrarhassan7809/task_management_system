@@ -1,0 +1,897 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+    <!-- Page header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0"><i class="bi bi-speedometer2 me-2"></i>Dashboard</h1>
+            <p class="text-muted mb-0">
+                Welcome back, <strong>{{ user.username }}</strong>! Manage your projects and tasks.
+            </p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+            <i class="bi bi-plus-lg me-1"></i>New Project
+        </button>
+    </div>
+
+    <!-- Stats row -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Total Projects</h6>
+                        <h2 class="mb-0" id="statTotalProjects">0</h2>
+                    </div>
+                    <i class="bi bi-folder fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Completed Tasks</h6>
+                        <h2 class="mb-0" id="statDoneTasks">0</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card bg-warning text-white h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title mb-1">Pending Tasks</h6>
+                        <h2 class="mb-0" id="statPendingTasks">0</h2>
+                    </div>
+                    <i class="bi bi-clock-history fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Projects grid -->
+    <div id="noProjectsMessage" class="text-center py-5 d-none">
+        <i class="bi bi-folder-plus fs-1 text-muted"></i>
+        <h5 class="mt-3 text-muted">No projects yet</h5>
+        <p class="text-muted">Click "New Project" to create your first project.</p>
+    </div>
+    <div class="row" id="projectsContainer"></div>
+
+
+    <!-- Profile Model -->
+    <div class="modal fade" id="profileModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-circle me-2"></i>My Profile</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+
+                    <!-- Tab navigation -->
+                    <ul class="nav nav-tabs mb-4" id="profileTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-tab="infoTab">
+                                <i class="bi bi-person me-1"></i>Account Info
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-tab="passwordTab">
+                                <i class="bi bi-lock me-1"></i>Change Password
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Account Info tab -->
+                    <div id="infoTab">
+                        <div class="row justify-content-center mb-4">
+                            <div class="col-auto text-center">
+                                <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center mx-auto mb-2"
+                                     style="width:80px;height:80px;">
+                                    <span class="text-white fw-bold fs-2" id="avatarInitial">?</span>
+                                </div>
+                                <p class="text-muted small mb-0" id="profileJoinDate"></p>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Username</label>
+                                <input type="text" class="form-control" id="profileUsername"
+                                       placeholder="Your username" minlength="3" maxlength="50">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Email Address</label>
+                                <input type="email" class="form-control" id="profileEmail"
+                                       placeholder="Your email">
+                            </div>
+                        </div>
+                        <p class="text-muted small">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Leave fields unchanged if you don't want to update them.
+                        </p>
+                    </div>
+
+                    <!-- Change Password tab -->
+                    <div id="passwordTab" class="d-none">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-lock me-1"></i>Current Password
+                            </label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="currentPassword"
+                                       placeholder="Enter current password">
+                                <button class="btn btn-outline-secondary" type="button" id="toggleCurrent">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-lock-fill me-1"></i>New Password
+                            </label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="newPassword"
+                                       placeholder="At least 8 characters" minlength="8">
+                                <button class="btn btn-outline-secondary" type="button" id="toggleNewPw">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="mt-2">
+                                <div class="progress" style="height:5px;">
+                                    <div class="progress-bar" id="profilePwBar" style="width:0%"></div>
+                                </div>
+                                <small class="text-muted" id="profilePwLabel">Use at least 8 characters</small>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-lock-fill me-1"></i>Confirm New Password
+                            </label>
+                            <input type="password" class="form-control" id="confirmNewPassword"
+                                   placeholder="Repeat new password">
+                            <div class="text-danger small mt-1 d-none" id="profilePwMatchError">
+                                Passwords do not match
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveProfileBtn">
+                        <span class="spinner-border spinner-border-sm d-none"></span>
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Project -->
+    <div class="modal fade" id="createProjectModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Create New Project</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Project Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="projectTitle">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="projectDescription" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveProjectBtn">
+                        <span class="spinner-border spinner-border-sm d-none"></span>
+                        Create Project
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Project -->
+    <div class="modal fade" id="editProjectModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Edit Project</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editProjectId">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Project Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="editProjectTitle">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="editProjectDescription" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="updateProjectBtn">
+                        <span class="spinner-border spinner-border-sm d-none"></span>
+                        Update Project
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Tasks -->
+    <div class="modal fade" id="viewTasksModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewTasksTitle">
+                        <i class="bi bi-list-task me-2"></i>Project Tasks
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="currentProjectId">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0">Task List</h6>
+                        <button class="btn btn-sm btn-success" onclick="openCreateTaskModal()">
+                            <i class="bi bi-plus-lg me-1"></i>Add Task
+                        </button>
+                    </div>
+                    <div id="tasksContainer"></div>
+                    <div id="noTasksMessage" class="text-center py-4 d-none">
+                        <i class="bi bi-inbox fs-1 text-muted"></i>
+                        <p class="text-muted mt-2">No tasks yet. Click "Add Task" to create one.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Task -->
+    <div class="modal fade" id="createTaskModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add New Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="taskProjectId">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Task Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="taskTitle">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="taskDescription" rows="2"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Priority</label>
+                            <select class="form-select" id="taskPriority">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Due Date</label>
+                            <input type="date" class="form-control" id="taskDueDate">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success" id="saveTaskBtn">
+                        <span class="spinner-border spinner-border-sm d-none"></span>
+                        Add Task
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Task -->
+    <div class="modal fade" id="editTaskModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Edit Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editTaskId">
+                    <input type="hidden" id="editTaskProjectId">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Task Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="editTaskTitle">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="editTaskDescription" rows="2"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Status</label>
+                            <select class="form-select" id="editTaskStatus">
+                                <option value="todo">To Do</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="done">Done</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Priority</label>
+                            <select class="form-select" id="editTaskPriority">
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Due Date</label>
+                        <input type="date" class="form-control" id="editTaskDueDate">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="updateTaskBtn">
+                        <span class="spinner-border spinner-border-sm d-none"></span>
+                        Update Task
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white" style="border-radius:1rem 1rem 0 0;">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="deleteMessage">Are you sure you want to delete this item?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                        <span class="spinner-border spinner-border-sm d-none"></span>
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+
+{% block scripts %}
+    <script>
+        // State
+        let pendingDeleteId   = null;
+        let pendingDeleteType = null;
+        let activeProfileTab  = 'infoTab';
+        let currentUserData   = { username: '{{ user.username }}', email: '{{ user.email }}' };
+
+        // Bootstrap modal helpers
+        function getModal(id)  { return bootstrap.Modal.getOrCreateInstance(document.getElementById(id)); }
+        function hideModal(id) { bootstrap.Modal.getInstance(document.getElementById(id))?.hide(); }
+
+        // HTML escaping
+        function esc(text) {
+            const d = document.createElement('div');
+            d.textContent = text ?? '';
+            return d.innerHTML;
+        }
+
+        // Spinner helpers
+        function startBtn(btn) { btn.disabled = true;  btn.querySelector('.spinner-border')?.classList.remove('d-none'); }
+        function stopBtn(btn)  { btn.disabled = false; btn.querySelector('.spinner-border')?.classList.add('d-none'); }
+
+        // API helper
+        async function apiRequest(url, options = {}) {
+            const res  = await fetch(url, {
+                headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+                ...options,
+            });
+            if (res.status === 204) return null;
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+            return data;
+        }
+
+        //  PROFILE
+
+        // Tab switching
+        document.querySelectorAll('#profileTabs .nav-link').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#profileTabs .nav-link').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeProfileTab = btn.dataset.tab;
+                document.getElementById('infoTab').classList.toggle('d-none',     activeProfileTab !== 'infoTab');
+                document.getElementById('passwordTab').classList.toggle('d-none', activeProfileTab !== 'passwordTab');
+            });
+        });
+
+        // Password visibility toggles inside profile modal
+        function makeToggle(btnId, inputId) {
+            document.getElementById(btnId).addEventListener('click', () => {
+                const inp  = document.getElementById(inputId);
+                const icon = document.getElementById(btnId).querySelector('i');
+                const show = inp.type === 'password';
+                inp.type = show ? 'text' : 'password';
+                icon.classList.toggle('bi-eye',       !show);
+                icon.classList.toggle('bi-eye-slash',  show);
+            });
+        }
+        makeToggle('toggleCurrent', 'currentPassword');
+        makeToggle('toggleNewPw',   'newPassword');
+
+        // Password strength bar in profile modal
+        document.getElementById('newPassword').addEventListener('input', function () {
+            const pw  = this.value;
+            const bar = document.getElementById('profilePwBar');
+            const lbl = document.getElementById('profilePwLabel');
+            let score = 0;
+            if (pw.length >= 8)      score += 25;
+            if (/[a-z]/.test(pw))    score += 25;
+            if (/[A-Z]/.test(pw))    score += 25;
+            if (/[0-9]/.test(pw))    score += 12;
+            if (/[$@#&!]/.test(pw))  score += 13;
+            score = Math.min(score, 100);
+            bar.style.width = score + '%';
+            if      (score < 30) { bar.className = 'progress-bar bg-danger';  lbl.textContent = 'Too weak'; }
+            else if (score < 55) { bar.className = 'progress-bar bg-warning'; lbl.textContent = 'Could be stronger'; }
+            else if (score < 75) { bar.className = 'progress-bar bg-info';    lbl.textContent = 'Good password'; }
+            else                 { bar.className = 'progress-bar bg-success'; lbl.textContent = 'Strong password'; }
+        });
+
+        // Password confirm match
+        document.getElementById('confirmNewPassword').addEventListener('input', function () {
+            const match = this.value === document.getElementById('newPassword').value;
+            document.getElementById('profilePwMatchError').classList.toggle('d-none', match);
+        });
+
+        // Open profile modal
+        async function openProfileModal() {
+            try {
+                const user = await apiRequest('/me');
+                currentUserData = user;
+                document.getElementById('profileUsername').value = user.username;
+                document.getElementById('profileEmail').value    = user.email;
+                document.getElementById('avatarInitial').textContent =
+                    (user.username || '?')[0].toUpperCase();
+                if (user.created_at) {
+                    document.getElementById('profileJoinDate').textContent =
+                        'Member since ' + new Date(user.created_at).toLocaleDateString('en-US', { year:'numeric', month:'long' });
+                }
+            } catch {
+                showToast('Failed to load profile data', 'error');
+            }
+            // Always reset to info tab
+            document.querySelectorAll('#profileTabs .nav-link').forEach(b => b.classList.remove('active'));
+            document.querySelector('[data-tab="infoTab"]').classList.add('active');
+            document.getElementById('infoTab').classList.remove('d-none');
+            document.getElementById('passwordTab').classList.add('d-none');
+            activeProfileTab = 'infoTab';
+
+            getModal('profileModal').show();
+        }
+
+        // Save profile
+        document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('saveProfileBtn');
+            startBtn(btn);
+
+            try {
+                const payload = {};
+
+                if (activeProfileTab === 'infoTab') {
+                    // Only include changed values
+                    const newUsername = document.getElementById('profileUsername').value.trim();
+                    const newEmail    = document.getElementById('profileEmail').value.trim();
+                    if (newUsername && newUsername !== currentUserData.username) payload.username = newUsername;
+                    if (newEmail    && newEmail    !== currentUserData.email)    payload.email    = newEmail;
+
+                    if (!Object.keys(payload).length) {
+                        showToast('No changes to save', 'info');
+                        stopBtn(btn);
+                        return;
+                    }
+                } else {
+                    // Password tab
+                    const currentPw = document.getElementById('currentPassword').value;
+                    const newPw     = document.getElementById('newPassword').value;
+                    const confirmPw = document.getElementById('confirmNewPassword').value;
+
+                    if (!currentPw) { showToast('Please enter your current password', 'error'); stopBtn(btn); return; }
+                    if (newPw.length < 8) { showToast('New password must be at least 8 characters', 'error'); stopBtn(btn); return; }
+                    if (newPw !== confirmPw) { showToast('New passwords do not match', 'error'); stopBtn(btn); return; }
+
+                    payload.current_password = currentPw;
+                    payload.new_password     = newPw;
+                }
+
+                const data = await apiRequest('/profile', {
+                    method: 'PATCH',
+                    body:   JSON.stringify(payload),
+                });
+
+                // Update stored token if re-issued (email may have changed)
+                if (data.access_token) {
+                    localStorage.setItem('token', data.access_token);
+                }
+
+                // Update navbar username live
+                if (data.user?.username) {
+                    document.querySelectorAll('.navbar .nav-link.dropdown-toggle').forEach(el => {
+                        el.innerHTML = `<i class="bi bi-person-circle me-1"></i>${esc(data.user.username)}`;
+                    });
+                }
+
+                showToast(data.message || 'Profile updated', 'success');
+                hideModal('profileModal');
+
+                // Clear password fields
+                ['currentPassword','newPassword','confirmNewPassword'].forEach(id => {
+                    document.getElementById(id).value = '';
+                });
+            } catch (err) {
+                showToast(err.message || 'Failed to update profile', 'error');
+            } finally {
+                stopBtn(btn);
+            }
+        });
+
+        //  PROJECTS
+        async function loadProjects() {
+            try {
+                const projects = await apiRequest('/api/projects');
+                renderProjects(projects);
+                renderStats(projects);
+            } catch (err) {
+                showToast(err.message || 'Failed to load projects', 'error');
+            }
+        }
+
+        function renderProjects(projects) {
+            const container = document.getElementById('projectsContainer');
+            const empty     = document.getElementById('noProjectsMessage');
+
+            if (!projects.length) {
+                empty.classList.remove('d-none');
+                container.innerHTML = '';
+                return;
+            }
+            empty.classList.add('d-none');
+
+            container.innerHTML = projects.map(p => {
+                const total     = p.tasks?.length || 0;
+                const done      = p.tasks?.filter(t => t.status === 'done').length || 0;
+                const pct       = total ? Math.round(done / total * 100) : 0;
+                const createdAt = new Date(p.created_at).toLocaleDateString();
+                return `
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card project-card h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title mb-0">
+                                    <i class="bi bi-folder2-open text-primary me-2"></i>${esc(p.title)}
+                                </h5>
+                                <div class="dropdown">
+                                    <button class="btn btn-link text-dark p-0" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <a class="dropdown-item" href="#"
+                                               onclick="viewProjectTasks(${p.id}, '${esc(p.title)}'); return false;">
+                                                <i class="bi bi-eye me-2"></i>View Tasks
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#"
+                                               onclick="openEditProject(${p.id}, '${esc(p.title)}', '${esc(p.description || '')}'); return false;">
+                                                <i class="bi bi-pencil me-2"></i>Edit
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="#"
+                                               onclick="confirmDelete(${p.id}, 'project'); return false;">
+                                                <i class="bi bi-trash me-2"></i>Delete
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <p class="card-text text-muted small mb-3">${esc(p.description || 'No description')}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-secondary">${total} task${total !== 1 ? 's' : ''}</span>
+                                    <span class="badge bg-success">${done} done</span>
+                                </div>
+                                <small class="text-muted">Created: ${createdAt}</small>
+                            </div>
+                            <div class="progress mt-3" style="height:5px;" title="${pct}% complete">
+                                <div class="progress-bar bg-success" style="width:${pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderStats(projects) {
+            let done = 0, pending = 0;
+            projects.forEach(p => {
+                (p.tasks || []).forEach(t => { t.status === 'done' ? done++ : pending++; });
+            });
+            document.getElementById('statTotalProjects').textContent = projects.length;
+            document.getElementById('statDoneTasks').textContent     = done;
+            document.getElementById('statPendingTasks').textContent  = pending;
+        }
+
+        // Create project
+        document.getElementById('saveProjectBtn').addEventListener('click', async () => {
+            const title = document.getElementById('projectTitle').value.trim();
+            if (!title) { showToast('Project title is required', 'error'); return; }
+            const btn = document.getElementById('saveProjectBtn');
+            startBtn(btn);
+            try {
+                await apiRequest('/api/projects', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        title,
+                        description: document.getElementById('projectDescription').value.trim() || null,
+                    }),
+                });
+                hideModal('createProjectModal');
+                showToast('Project created successfully', 'success');
+                loadProjects();
+            } catch (err) {
+                showToast(err.message || 'Failed to create project', 'error');
+            } finally { stopBtn(btn); }
+        });
+
+        // Open edit project
+        window.openEditProject = (id, title, description) => {
+            document.getElementById('editProjectId').value          = id;
+            document.getElementById('editProjectTitle').value       = title;
+            document.getElementById('editProjectDescription').value = description;
+            getModal('editProjectModal').show();
+        };
+
+        // Update project
+        document.getElementById('updateProjectBtn').addEventListener('click', async () => {
+            const id    = document.getElementById('editProjectId').value;
+            const title = document.getElementById('editProjectTitle').value.trim();
+            if (!title) { showToast('Project title is required', 'error'); return; }
+            const btn = document.getElementById('updateProjectBtn');
+            startBtn(btn);
+            try {
+                await apiRequest(`/api/projects/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        title,
+                        description: document.getElementById('editProjectDescription').value.trim() || null,
+                    }),
+                });
+                hideModal('editProjectModal');
+                showToast('Project updated successfully', 'success');
+                loadProjects();
+            } catch (err) {
+                showToast(err.message || 'Failed to update project', 'error');
+            } finally { stopBtn(btn); }
+        });
+
+        //  TASKS
+        window.viewProjectTasks = (projectId, projectTitle) => {
+            document.getElementById('currentProjectId').value = projectId;
+            document.getElementById('viewTasksTitle').innerHTML =
+                `<i class="bi bi-list-task me-2"></i>${esc(projectTitle)} – Tasks`;
+            loadProjectTasks(projectId);
+            getModal('viewTasksModal').show();
+        };
+
+        async function loadProjectTasks(projectId) {
+            document.getElementById('tasksContainer').innerHTML =
+                '<div class="text-center py-3"><span class="spinner-border spinner-border-sm"></span> Loading…</div>';
+            try {
+                const tasks = await apiRequest(`/api/projects/${projectId}/tasks`);
+                renderTasks(tasks);
+            } catch (err) {
+                showToast(err.message || 'Failed to load tasks', 'error');
+            }
+        }
+
+        function renderTasks(tasks) {
+            const container = document.getElementById('tasksContainer');
+            const empty     = document.getElementById('noTasksMessage');
+            if (!tasks.length) { empty.classList.remove('d-none'); container.innerHTML = ''; return; }
+            empty.classList.add('d-none');
+
+            const statusLabel = { todo: 'To Do', in_progress: 'In Progress', done: 'Done' };
+
+            container.innerHTML = '<div class="list-group">' + tasks.map(t => {
+                const dueDateHtml = t.due_date
+                    ? `<span class="badge bg-light text-dark">
+                           <i class="bi bi-calendar me-1"></i>${new Date(t.due_date).toLocaleDateString()}
+                       </span>` : '';
+                return `
+                <div class="list-group-item task-item priority-${t.priority}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-1">
+                                <h6 class="mb-0 me-2">${esc(t.title)}</h6>
+                                <span class="status-badge status-${t.status}">${statusLabel[t.status] ?? t.status}</span>
+                            </div>
+                            <p class="text-muted small mb-2">${esc(t.description || 'No description')}</p>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <span class="badge bg-light text-dark"><i class="bi bi-flag me-1"></i>${esc(t.priority)}</span>
+                                ${dueDateHtml}
+                            </div>
+                        </div>
+                        <div class="dropdown ms-2">
+                            <button class="btn btn-link text-dark p-0" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="#" onclick="openEditTask(${t.id}); return false;">
+                                    <i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                <li><a class="dropdown-item text-danger" href="#"
+                                       onclick="confirmDelete(${t.id}, 'task'); return false;">
+                                    <i class="bi bi-trash me-2"></i>Delete</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') + '</div>';
+        }
+
+        window.openCreateTaskModal = () => {
+            document.getElementById('taskProjectId').value = document.getElementById('currentProjectId').value;
+            ['taskTitle','taskDescription','taskDueDate'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('taskPriority').value = 'medium';
+
+            // Close view tasks modal
+            hideModal('viewTasksModal');
+
+            // Open create task modal
+            getModal('createTaskModal').show();
+        };
+
+        document.getElementById('saveTaskBtn').addEventListener('click', async () => {
+            const title     = document.getElementById('taskTitle').value.trim();
+            const projectId = parseInt(document.getElementById('taskProjectId').value);
+            if (!title) { showToast('Task title is required', 'error'); return; }
+            const btn = document.getElementById('saveTaskBtn');
+            startBtn(btn);
+            try {
+                const dueDate = document.getElementById('taskDueDate').value || null;
+                await apiRequest('/api/tasks', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        project_id:  projectId,
+                        title,
+                        description: document.getElementById('taskDescription').value.trim() || null,
+                        priority:    document.getElementById('taskPriority').value,
+                        due_date:    dueDate ? new Date(dueDate).toISOString() : null,
+                    }),
+                });
+
+                hideModal('createTaskModal');
+                showToast('Task created successfully', 'success');
+                loadProjects();
+            } catch (err) {
+                showToast(err.message || 'Failed to create task', 'error');
+            } finally { stopBtn(btn); }
+        });
+
+        window.openEditTask = async (taskId) => {
+            try {
+                const t = await apiRequest(`/api/tasks/${taskId}`);
+                document.getElementById('editTaskId').value          = t.id;
+                document.getElementById('editTaskProjectId').value   = t.project_id;
+                document.getElementById('editTaskTitle').value       = t.title;
+                document.getElementById('editTaskDescription').value = t.description || '';
+                document.getElementById('editTaskStatus').value      = t.status;
+                document.getElementById('editTaskPriority').value    = t.priority;
+                document.getElementById('editTaskDueDate').value     = t.due_date
+                    ? new Date(t.due_date).toISOString().slice(0, 10) : '';
+                getModal('editTaskModal').show();
+            } catch (err) {
+                showToast(err.message || 'Failed to load task', 'error');
+            }
+        };
+
+        document.getElementById('updateTaskBtn').addEventListener('click', async () => {
+            const taskId    = document.getElementById('editTaskId').value;
+            const projectId = document.getElementById('editTaskProjectId').value;
+            const title     = document.getElementById('editTaskTitle').value.trim();
+            if (!title) { showToast('Task title is required', 'error'); return; }
+            const btn = document.getElementById('updateTaskBtn');
+            startBtn(btn);
+            try {
+                const dueDate = document.getElementById('editTaskDueDate').value || null;
+                await apiRequest(`/api/tasks/${taskId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        title,
+                        description: document.getElementById('editTaskDescription').value.trim() || null,
+                        status:      document.getElementById('editTaskStatus').value,
+                        priority:    document.getElementById('editTaskPriority').value,
+                        due_date:    dueDate ? new Date(dueDate).toISOString() : null,
+                    }),
+                });
+                hideModal('editTaskModal');
+                showToast('Task updated successfully', 'success');
+                loadProjectTasks(projectId);
+                loadProjects();
+            } catch (err) {
+                showToast(err.message || 'Failed to update task', 'error');
+            } finally { stopBtn(btn); }
+        });
+
+        //  DELETE
+        window.confirmDelete = (id, type) => {
+            pendingDeleteId   = id;
+            pendingDeleteType = type;
+            document.getElementById('deleteMessage').textContent = type === 'project'
+                ? 'Are you sure you want to delete this project? All its tasks will also be deleted.'
+                : 'Are you sure you want to delete this task?';
+            getModal('deleteConfirmModal').show();
+        };
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            if (!pendingDeleteId || !pendingDeleteType) return;
+            const btn = document.getElementById('confirmDeleteBtn');
+            startBtn(btn);
+            const url = pendingDeleteType === 'project'
+                ? `/api/projects/${pendingDeleteId}` : `/api/tasks/${pendingDeleteId}`;
+            try {
+                await apiRequest(url, { method: 'DELETE' });
+                hideModal('deleteConfirmModal');
+                const label = pendingDeleteType.charAt(0).toUpperCase() + pendingDeleteType.slice(1);
+                showToast(`${label} deleted`, 'success');
+                if (pendingDeleteType === 'project') {
+                    loadProjects();
+                } else {
+                    loadProjectTasks(document.getElementById('currentProjectId').value);
+                    loadProjects();
+                }
+            } catch (err) {
+                showToast(err.message || `Failed to delete ${pendingDeleteType}`, 'error');
+            } finally {
+                stopBtn(btn);
+                pendingDeleteId = pendingDeleteType = null;
+            }
+        });
+
+
+        // Reset modal form fields on close
+        document.querySelectorAll('.modal').forEach(el => {
+            el.addEventListener('hidden.bs.modal', () => {
+                el.querySelectorAll('input:not([type=hidden]), textarea').forEach(f => f.value = '');
+                el.querySelectorAll('select').forEach(f => f.selectedIndex = 0);
+            });
+        });
+
+        // Initial data load
+        document.addEventListener('DOMContentLoaded', loadProjects);
+    </script>
+{% endblock %}

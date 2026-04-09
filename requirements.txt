@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+python-dotenv
+passlib[bcrypt]
+python-multipart
+pwdlib[argon2]
+jinja2
+starlette
+email-validator
+python-jose
+psycopg2-binary

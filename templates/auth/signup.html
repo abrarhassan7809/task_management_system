@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center min-vh-100 align-items-center">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-plus fs-1 text-primary"></i>
+                <h2 class="mt-3 fw-bold">Create Account</h2>
+                <p class="text-muted">Start managing your projects today</p>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <form id="signupForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="username" class="form-label fw-semibold">
+                                    <i class="bi bi-person me-1"></i>Username
+                                </label>
+                                <input type="text" class="form-control" id="username"
+                                       placeholder="Choose a username" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="fullName" class="form-label fw-semibold">
+                                    <i class="bi bi-person-badge me-1"></i>Full Name
+                                </label>
+                                <input type="text" class="form-control" id="fullName"
+                                       placeholder="Enter your full name">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label fw-semibold">
+                                <i class="bi bi-envelope me-1"></i>Email Address
+                            </label>
+                            <input type="email" class="form-control" id="email"
+                                   placeholder="Enter your email" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label fw-semibold">
+                                <i class="bi bi-lock me-1"></i>Password
+                            </label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password"
+                                       placeholder="Create a password (min. 8 characters)"
+                                       required minlength="8">
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="mt-2">
+                                <div class="progress" style="height:5px;">
+                                    <div class="progress-bar" id="passwordStrength" role="progressbar" style="width:0%"></div>
+                                </div>
+                                <small class="text-muted" id="passwordHelp">Use at least 8 characters</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="confirmPassword" class="form-label fw-semibold">
+                                <i class="bi bi-lock-fill me-1"></i>Confirm Password
+                            </label>
+                            <input type="password" class="form-control" id="confirmPassword"
+                                   placeholder="Confirm your password" required>
+                            <div class="text-danger small mt-1 d-none" id="passwordMatchError">
+                                Passwords do not match
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="terms" required>
+                                <label class="form-check-label" for="terms">
+                                    I agree to the
+                                    <a href="#" class="text-decoration-none">Terms of Service</a> and
+                                    <a href="#" class="text-decoration-none">Privacy Policy</a>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100" id="signupBtn">
+                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                            <span class="btn-text">Create Account</span>
+                        </button>
+                    </form>
+
+                    <hr class="my-4">
+
+                    <p class="text-center mb-0">
+                        Already have an account?
+                        <a href="/login" class="text-decoration-none fw-semibold">Sign in</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        // Password strength indicator
+        document.getElementById('password').addEventListener('input', function () {
+            const pw  = this.value;
+            const bar = document.getElementById('passwordStrength');
+            const tip = document.getElementById('passwordHelp');
+
+            let score = 0;
+            if (pw.length >= 8)            score += 25;
+            if (/[a-z]/.test(pw))          score += 25;
+            if (/[A-Z]/.test(pw))          score += 25;
+            if (/[0-9]/.test(pw))          score += 12;
+            if (/[$@#&!]/.test(pw))        score += 13;
+            score = Math.min(score, 100);
+
+            bar.style.width = score + '%';
+            if      (score < 30) { bar.className = 'progress-bar bg-danger';  tip.textContent = 'Too weak'; }
+            else if (score < 55) { bar.className = 'progress-bar bg-warning'; tip.textContent = 'Could be stronger'; }
+            else if (score < 75) { bar.className = 'progress-bar bg-info';    tip.textContent = 'Good password'; }
+            else                 { bar.className = 'progress-bar bg-success'; tip.textContent = 'Strong password'; }
+        });
+
+        // Confirm password match
+        document.getElementById('confirmPassword').addEventListener('input', function () {
+            const match = this.value === document.getElementById('password').value;
+            document.getElementById('passwordMatchError').classList.toggle('d-none', match);
+            this.setCustomValidity(match ? '' : 'Passwords do not match');
+        });
+
+        // Form submission
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!document.getElementById('terms').checked) {
+                showToast('Please accept the terms and conditions', 'warning');
+                return;
+            }
+
+            const password = document.getElementById('password').value;
+            const confirm  = document.getElementById('confirmPassword').value;
+            if (password !== confirm) {
+                showToast('Passwords do not match', 'error');
+                return;
+            }
+
+            const btn     = document.getElementById('signupBtn');
+            const spinner = btn.querySelector('.spinner-border');
+            const btnText = btn.querySelector('.btn-text');
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            btnText.textContent = 'Creating account…';
+
+            const payload = {
+                username: document.getElementById('username').value.trim(),
+                email:    document.getElementById('email').value.trim(),
+                password,
+            };
+
+            try {
+                const response = await fetch('/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.access_token);
+                    showToast('Account created successfully!', 'success');
+                    setTimeout(() => { window.location.href = '/dashboard'; }, 1000);
+                } else {
+                    const err = await response.json().catch(() => ({}));
+                    showToast(err.detail || 'Registration failed. Please try again.', 'error');
+                    btn.disabled = false;
+                    spinner.classList.add('d-none');
+                    btnText.textContent = 'Create Account';
+                }
+            } catch (error) {
+                showToast('An error occurred. Please try again.', 'error');
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+                btnText.textContent = 'Create Account';
+            }
+        });
+
+        // Toggle password visibility
+        document.getElementById('togglePassword').addEventListener('click', function () {
+            const pwd  = document.getElementById('password');
+            const icon = this.querySelector('i');
+            const show = pwd.type === 'password';
+            pwd.type = show ? 'text' : 'password';
+            icon.classList.toggle('bi-eye',       !show);
+            icon.classList.toggle('bi-eye-slash',  show);
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,114 @@
+# Project Management System
+
+A full-stack web application built with **FastAPI**, **SQLAlchemy**, **PostgreSQL**.
+
+## Features
+
+### Authentication
+- User registration with email + username uniqueness validation
+- Login with email and password (JWT-based, stored in HttpOnly cookie + localStorage)
+- Automatic redirect to `login` for all unauthenticated page visits
+- Logout clears both the cookie and localStorage token
+- Session expires after 60 minutes
+
+### Password Reset
+- Request a reset link by email (token valid for 1 hour)
+- Dev-mode: token returned directly in API response + clickable link shown on screen
+- Token validated server-side before the reset form is shown
+- One-time use tokens — marked `is_used` after consumption
+
+### Profile Management
+- Update username and/or email from the dashboard
+- Change password from the dashboard requires current password verification
+- JWT re-issued automatically when email changes so the session stays valid
+
+### Projects
+- Create, read, update, and delete projects
+- Each project shows task count, completed count, and a progress bar
+- Projects are private — each user only sees their own
+
+### Tasks
+- Create, read, update, and delete tasks inside any project
+- Fields: title, description, status (`todo` / `in_progress` / `done`), priority (`low` / `medium` / `high`), due date
+- Color-coded by priority and status in the UI
+- Dashboard stats update in real time after every change
+
+## Project Structure
+
+```
+project-management-system/
+│
+├── main.py
+├── .env
+│
+├── authentication/
+│   └── auth.py
+│
+├── app_routers/
+│   ├── user_route.py
+│   └── project_task_route.py
+│
+├── db_config/
+│   ├── database.py
+│   └── db_functions.py
+│
+├── models/
+│   ├── user.py
+│   └── project_task.py
+│
+├── schemas/
+│   ├── user.py
+│   └── project_task.py
+│
+├── templates/
+│   ├── base.html
+│   ├── auth/
+│   │   ├── login.html
+│   │   ├── signup.html
+│   │   ├── forgot_password.html
+│   │   └── reset_password.html
+│   └── dashboard/
+│       └── index.html
+│
+└── static/
+    ├── css/
+    │   └── style.css
+    └── js/
+        └── main.js
+```
+
+**2. Create and activate a virtual environment**
+
+```bash
+python -m venv venv
+
+# macOS / Linux
+source venv/bin/activate
+
+# Windows
+venv\Scripts\activate
+```
+
+**3. Install dependencies**
+
+```bash
+pip install fastapi uvicorn sqlalchemy psycopg2-binary python-jose pwdlib python-dotenv jinja2 python-multipart pydantic[email]
+```
+
+Or if you have a `requirements.txt`:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Environment Variables
+
+Create a `.env` file in the project root:
+
+```env
+# PostgreSQL connection string
+DATABASE_URL=postgresql://postgres:yourpassword@localhost/projectdb
+
+```
